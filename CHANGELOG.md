@@ -1,7 +1,12 @@
 ## [Unreleased]
 
 - Added `textDirection` parameter to `PhoneFormField` to control `TextField.textDirection`.
+- Defaulted phone input text direction to LTR when `textDirection` is omitted.
 - Kept RTL country button placement and padding behavior based on ambient layout direction.
+- Forwarded `contextMenuBuilder` to the inner `TextField`.
+- Fixed length limiting to preserve Arabic-Indic and Eastern Arabic-Indic digits.
+- Localized country button semantic labels and fixed Persian semantic interpolation.
+- Added Korean locale registration in generated localizations.
 
 ## [10.0.17]
 

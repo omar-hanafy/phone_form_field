@@ -30,6 +30,7 @@ void main() {
       bool isCountryButtonPersistent = true,
       TextDirection hostTextDirection = TextDirection.ltr,
       TextDirection? textDirection,
+      Widget Function(BuildContext, EditableTextState)? contextMenuBuilder,
     }) =>
         MaterialApp(
           localizationsDelegates: PhoneFieldLocalization.delegates,
@@ -60,6 +61,7 @@ void main() {
                     canRequestFocus: canRequestFocus,
                     isCountryButtonPersistent: isCountryButtonPersistent,
                     textDirection: textDirection,
+                    contextMenuBuilder: contextMenuBuilder,
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     shouldLimitLengthByCountry: limitLength,
                   ),
@@ -801,13 +803,13 @@ void main() {
     });
 
     group('Directionality', () {
-      testWidgets('RTL host without override uses RTL TextField direction',
+      testWidgets('RTL host without override uses LTR TextField direction',
           (tester) async {
         await tester.pumpWidget(
           getWidget(hostTextDirection: TextDirection.rtl),
         );
         final textField = tester.widget<TextField>(find.byType(TextField));
-        expect(textField.textDirection, TextDirection.rtl);
+        expect(textField.textDirection, TextDirection.ltr);
       });
 
       testWidgets('RTL host with LTR override uses LTR TextField direction',
@@ -820,6 +822,18 @@ void main() {
         );
         final textField = tester.widget<TextField>(find.byType(TextField));
         expect(textField.textDirection, TextDirection.ltr);
+      });
+
+      testWidgets('RTL host with RTL override uses RTL TextField direction',
+          (tester) async {
+        await tester.pumpWidget(
+          getWidget(
+            hostTextDirection: TextDirection.rtl,
+            textDirection: TextDirection.rtl,
+          ),
+        );
+        final textField = tester.widget<TextField>(find.byType(TextField));
+        expect(textField.textDirection, TextDirection.rtl);
       });
 
       testWidgets(
@@ -869,6 +883,43 @@ void main() {
           isTrue,
         );
       });
+
+      testWidgets('Country button receives localized semantic label',
+          (tester) async {
+        await tester.pumpWidget(
+          getWidget(hostTextDirection: TextDirection.rtl),
+        );
+
+        final formFieldContext = tester.element(find.byType(PhoneFormField));
+        final countryLocalization = CountrySelectorLocalization.of(
+              formFieldContext,
+            ) ??
+            CountrySelectorLocalizationEn();
+        final expectedLabel = PhoneFieldLocalization.of(formFieldContext)
+            .selectACountrySemanticLabel(
+          countryLocalization.countryName(IsoCode.US),
+          '+${countryLocalization.countryDialCode(IsoCode.US)}',
+        );
+
+        final countryButton =
+            tester.widget<CountryButton>(find.byType(CountryButton));
+        expect(countryButton.semanticLabel, expectedLabel);
+      });
+    });
+
+    testWidgets('Should forward contextMenuBuilder', (tester) async {
+      Widget defaultBuilder(BuildContext context, EditableTextState state) {
+        return const SizedBox.shrink();
+      }
+
+      await tester.pumpWidget(
+        getWidget(
+          contextMenuBuilder: defaultBuilder,
+        ),
+      );
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.contextMenuBuilder, isNotNull);
     });
 
     group('Dispose controller', () {

@@ -64,6 +64,9 @@ class PhoneFormField extends FormField<PhoneNumber> {
   final TextStyle? style;
   final StrutStyle? strutStyle;
   final TextAlign? textAlign;
+
+  /// Overrides the [TextField.textDirection].
+  /// Defaults to [TextDirection.ltr] when omitted.
   final TextDirection? textDirection;
   final TextAlignVertical? textAlignVertical;
   final bool autofocus;
@@ -102,7 +105,7 @@ class PhoneFormField extends FormField<PhoneNumber> {
   final bool readOnly;
   final bool canRequestFocus;
 
-  static preloadFlags() => CountrySelector.preloadFlags();
+  static Future<void> preloadFlags() => CountrySelector.preloadFlags();
 
   PhoneFormField({
     super.key,

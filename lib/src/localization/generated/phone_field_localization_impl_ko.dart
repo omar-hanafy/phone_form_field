@@ -1,6 +1,6 @@
 import 'phone_field_localization_impl.dart';
 
-/// The translations for Italian (`ko`).
+/// The translations for Korean (`ko`).
 class PhoneFieldLocalizationImplKo extends PhoneFieldLocalizationImpl {
   PhoneFieldLocalizationImplKo([super.locale = 'ko']);
 

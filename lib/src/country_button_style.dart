@@ -7,7 +7,7 @@ class CountryButtonStyle {
   /// padding inside country button,
   /// this can be used to align the country button with the phone number
   /// and is mostly useful when using [isCountryButtonPersistent] as true.
-  final EdgeInsets? padding;
+  final EdgeInsetsGeometry? padding;
 
   /// The radius of the flag in the country button
   final double flagSize;
@@ -28,7 +28,7 @@ class CountryButtonStyle {
   /// Color for the dropdown icon. Only used while [showDropdownIcon] is true.
   final Color? dropdownIconColor;
 
-  final BorderRadius? borderRadius;
+  final BorderRadiusGeometry? borderRadius;
 
   const CountryButtonStyle({
     this.textStyle,
@@ -44,14 +44,14 @@ class CountryButtonStyle {
 
   CountryButtonStyle copyWith({
     TextStyle? textStyle,
-    EdgeInsets? padding,
+    EdgeInsetsGeometry? padding,
     double? flagSize,
     bool? showFlag,
     bool? showDialCode,
     bool? showIsoCode,
     bool? showDropdownIcon,
     Color? dropdownIconColor,
-    BorderRadius? borderRadius,
+    BorderRadiusGeometry? borderRadius,
   }) {
     return CountryButtonStyle(
       textStyle: textStyle ?? this.textStyle,

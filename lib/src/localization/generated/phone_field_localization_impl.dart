@@ -19,6 +19,7 @@ import 'phone_field_localization_impl_he.dart';
 import 'phone_field_localization_impl_hi.dart';
 import 'phone_field_localization_impl_hu.dart';
 import 'phone_field_localization_impl_it.dart';
+import 'phone_field_localization_impl_ko.dart';
 import 'phone_field_localization_impl_ku.dart';
 import 'phone_field_localization_impl_nb.dart';
 import 'phone_field_localization_impl_nl.dart';
@@ -134,6 +135,7 @@ abstract class PhoneFieldLocalizationImpl {
     Locale('hi'),
     Locale('hu'),
     Locale('it'),
+    Locale('ko'),
     Locale('ku'),
     Locale('nb'),
     Locale('nl'),
@@ -224,6 +226,7 @@ class _PhoneFieldLocalizationImplDelegate
         'hi',
         'hu',
         'it',
+        'ko',
         'ku',
         'nb',
         'nl',
@@ -274,6 +277,8 @@ PhoneFieldLocalizationImpl lookupPhoneFieldLocalizationImpl(Locale locale) {
       return PhoneFieldLocalizationImplHu();
     case 'it':
       return PhoneFieldLocalizationImplIt();
+    case 'ko':
+      return PhoneFieldLocalizationImplKo();
     case 'ku':
       return PhoneFieldLocalizationImplKu();
     case 'nb':

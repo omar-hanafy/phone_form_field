@@ -25,7 +25,7 @@ class PhoneFieldLocalizationImplFa extends PhoneFieldLocalizationImpl {
 
   @override
   String selectACountrySemanticLabel(String countryName, String dialCode) {
-    return 'یک کشور را انتخاب کن. ';
+    return 'یک کشور را انتخاب کن. انتخاب فعلی: $countryName $dialCode';
   }
 
   @override

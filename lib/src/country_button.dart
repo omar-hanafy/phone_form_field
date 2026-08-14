@@ -9,15 +9,16 @@ class CountryButton extends StatelessWidget {
   final Function()? onTap;
   final IsoCode isoCode;
   final TextStyle? textStyle;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
   final double flagSize;
   final bool showFlag;
   final bool showDialCode;
   final bool showIsoCode;
   final bool showDropdownIcon;
-  final BorderRadius? borderRadius;
+  final BorderRadiusGeometry? borderRadius;
   final Color? dropdownIconColor;
   final bool enabled;
+  final String? semanticLabel;
 
   const CountryButton({
     super.key,
@@ -33,6 +34,7 @@ class CountryButton extends StatelessWidget {
     this.dropdownIconColor,
     this.enabled = true,
     this.borderRadius,
+    this.semanticLabel,
   });
 
   @override
@@ -44,16 +46,20 @@ class CountryButton extends StatelessWidget {
         CountrySelectorLocalizationEn();
     final countryDialCode = '+ ${countryLocalization.countryDialCode(isoCode)}';
     final countryName = countryLocalization.countryName(isoCode);
+    final resolvedPadding = padding.resolve(Directionality.of(context));
+    final resolvedBorderRadius = borderRadius?.resolve(
+      Directionality.of(context),
+    );
 
     return Semantics(
-      label: '$countryName $countryDialCode',
+      label: semanticLabel ?? '$countryName $countryDialCode',
       button: true,
       enabled: enabled,
       child: InkWell(
         onTap: onTap,
-        borderRadius: borderRadius,
+        borderRadius: resolvedBorderRadius,
         child: Padding(
-          padding: padding,
+          padding: resolvedPadding,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[

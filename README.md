@@ -13,6 +13,7 @@ Flutter phone input integrated with flutter internationalization
 - Uses dart phone_numbers_parser for parsing
 - Form field
 - Optional `textDirection` override for the input text
+- Phone digits render LTR by default, including in RTL layouts
 
 ## Demo
 

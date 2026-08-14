@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:phone_form_field/src/validation/allowed_characters.dart';
 
 class LimitMaxLengthFormatter extends TextInputFormatter {
   final int maxLength;
@@ -8,7 +9,10 @@ class LimitMaxLengthFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
-    String rawInput = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    String rawInput = newValue.text.replaceAll(
+      RegExp('[^${AllowedCharacters.digits}]'),
+      '',
+    );
 
     if (rawInput.length > maxLength) {
       rawInput = rawInput.substring(0, maxLength);
