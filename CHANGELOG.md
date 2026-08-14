@@ -7,6 +7,9 @@
 - Fixed length limiting to preserve Arabic-Indic and Eastern Arabic-Indic digits.
 - Localized country button semantic labels and fixed Persian semantic interpolation.
 - Added Korean locale registration in generated localizations.
+- Declared `uses-material-design: true`, so the Material asset bundle (including
+  the shader behind the Material 3 ink splash) is available to consumers and to
+  widget tests.
 
 ## [10.0.17]
 
