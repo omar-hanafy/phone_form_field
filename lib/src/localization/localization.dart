@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:country_selector/country_selector.dart';
 
 import 'generated/phone_field_localization_impl.dart';

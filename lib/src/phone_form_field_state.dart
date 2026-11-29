@@ -3,6 +3,7 @@ part of 'phone_form_field.dart';
 class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   late final PhoneController controller;
   late final FocusNode focusNode;
+  late final _PhoneInputSnapshot _mountedInput;
 
   int? _maxValidLength;
 
@@ -18,6 +19,7 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
           initialValue: widget.initialValue ??
               const PhoneNumber(isoCode: IsoCode.US, nsn: ''),
         );
+    _mountedInput = controller._snapshot;
     controller.addListener(_onControllerValueChanged);
     focusNode = widget.focusNode ?? FocusNode();
 
@@ -54,7 +56,8 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   void _onControllerValueChanged() {
     /// when the controller changes because the user called
     /// controller.value = x we need to change the value of the form field
-    if (controller.value != value) {
+    if (controller.value != controller._resettingTo &&
+        controller.value != value) {
       didChange(controller.value);
     }
   }
@@ -69,8 +72,11 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   // and subsequently every form field descendant, the controller is updated
   @override
   void reset() {
-    controller.value = controller.initialValue;
-    super.reset();
+    final snapshot = widget.controller != null
+        ? _mountedInput
+        : PhoneController._initialSnapshot(
+            widget.initialValue ?? controller.initialValue);
+    controller._restoreForForm(snapshot, super.reset);
   }
 
   void _selectCountry(BuildContext context) async {
@@ -273,10 +279,10 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
     // supports both, fixed and mobile numbers we need to get the max of them
 
     final maxMobileLengthForSelectedIso =
-        metadataLenghtsByIsoCode[isoCode]?.mobile.last;
+        metadataLengthsByIsoCode[isoCode]?.mobile.last;
 
     final maxFixedLengthForSelectedIso =
-        metadataLenghtsByIsoCode[isoCode]?.fixedLine.last;
+        metadataLengthsByIsoCode[isoCode]?.fixedLine.last;
 
     if (maxMobileLengthForSelectedIso == null &&
         maxFixedLengthForSelectedIso == null) {

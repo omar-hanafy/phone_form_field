@@ -1,5 +1,5 @@
 import 'package:circle_flags/circle_flags.dart';
-import 'package:flutter/material.dart';
+import 'package:phone_form_field/src/legacy_material.dart';
 import 'package:flutter/services.dart';
 import 'package:country_selector/country_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -335,7 +335,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('+ 33'), findsWidgets);
-      expect(find.text(controller.value.formatNsn()), findsOneWidget);
+      expect(find.text('4 88 99 77 22'), findsOneWidget);
       controller.dispose();
     });
 
@@ -593,6 +593,427 @@ void main() {
         expect(lastValidationDone, isFalse);
       });
     });
+
+    testWidgets(
+        'preserves overlength national input and recovers after editing',
+        (tester) async {
+      const allDigits = '234567890123456789012';
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.FR, nsn: ''),
+      );
+      addTearDown(controller.dispose);
+      final changes = <PhoneNumber?>[];
+      await tester.pumpWidget(getWidget(
+        controller: controller,
+        onChanged: changes.add,
+      ));
+
+      final input = find.byType(TextField);
+      await tester.enterText(input, '٢٣٤٥٦٧٨٩٠ ١٢٣٤٥٦٧٨٩٠١٢');
+      await tester.pump();
+
+      const expected = PhoneNumber(isoCode: IsoCode.FR, nsn: allDigits);
+      expect(tester.takeException(), isNull);
+      expect(controller.value, expected);
+      expect(changes.last, expected);
+      final editor = tester.widget<TextField>(input).controller!;
+      expect(editor.text, allDigits);
+      expect(editor.selection.extentOffset, allDigits.length);
+
+      controller.changeCountry(IsoCode.BE);
+      await tester.pump();
+      expect(controller.value,
+          const PhoneNumber(isoCode: IsoCode.BE, nsn: allDigits));
+      expect(editor.text, allDigits);
+
+      const assigned =
+          PhoneNumber(isoCode: IsoCode.FR, nsn: '3333333333333333333333');
+      controller.value = assigned;
+      await tester.pump();
+      expect(controller.value, assigned);
+      expect(editor.text, assigned.nsn);
+
+      await tester.enterText(input, '677777777');
+      await tester.pump();
+      expect(controller.value.nsn, '677777777');
+      expect(editor.text, '6 77 77 77 77');
+    });
+
+    testWidgets('preserves recognized overlength international pastes',
+        (tester) async {
+      final controller = PhoneController();
+      addTearDown(controller.dispose);
+      final changes = <PhoneNumber?>[];
+      await tester.pumpWidget(getWidget(
+        controller: controller,
+        onChanged: changes.add,
+      ));
+
+      final input = find.byType(TextField);
+      const digits = '23456789012345678901';
+      await tester.enterText(input, '+33 $digits');
+      await tester.pump();
+
+      const expected = PhoneNumber(isoCode: IsoCode.FR, nsn: digits);
+      expect(tester.takeException(), isNull);
+      expect(controller.value, expected);
+      expect(changes.last, expected);
+      final editor = tester.widget<TextField>(input).controller!;
+      expect(editor.text, digits);
+      expect(editor.selection.extentOffset, digits.length);
+
+      await tester.enterText(input, '+999$digits');
+      await tester.pump();
+      expect(controller.value, expected);
+      expect(editor.text, '+999$digits');
+    });
+
+    testWidgets('typing and pasting yield the same Trinidad and Tobago number',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue:
+            PhoneNumber.parse('8002345', destinationCountry: IsoCode.TT),
+      );
+      addTearDown(controller.dispose);
+      final changes = <PhoneNumber?>[];
+      await tester.pumpWidget(getWidget(
+        controller: controller,
+        onChanged: (value) {
+          changes.add(value);
+          if (value != null) controller.value = value;
+        },
+      ));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      await tester.enterText(field, '');
+      await tester.showKeyboard(field);
+
+      const number = '8002345678';
+      for (var index = 0; index < number.length; index++) {
+        final text = editor.text + number[index];
+        tester.testTextInput.updateEditingValue(TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ));
+        await tester.pump();
+        expect(editor.text.replaceAll(RegExp(r'\D'), ''),
+            number.substring(0, index + 1));
+        expect(editor.selection.extentOffset, editor.text.length);
+        if (index == 6) {
+          expect(changes.last,
+              PhoneNumber.parse('8002345', destinationCountry: IsoCode.TT));
+          expect(changes.last!.isValid(), isTrue);
+        }
+      }
+      final typed = controller.value;
+      expect(typed, const PhoneNumber(isoCode: IsoCode.TT, nsn: number));
+      expect(typed.isValid(), isTrue);
+      final typedText = editor.text;
+
+      await tester.enterText(field, '');
+      await tester.enterText(field, number);
+      expect(controller.value, typed);
+      expect(editor.text, typedText);
+
+      await tester.enterText(field, '8002345');
+      expect(controller.value, controller.initialValue);
+      formKey.currentState!.reset();
+      await tester.pump();
+      expect(editor.text.replaceAll(RegExp(r'\D'), ''),
+          controller.initialValue.nsn);
+    });
+
+    testWidgets('regrouping a local draft preserves the caret between digits',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.TT, nsn: ''),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(getWidget(controller: controller));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      await tester.enterText(field, '8002345');
+      final fourthDigit = editor.text.indexOf('2');
+      editor.selection = TextSelection.collapsed(offset: fourthDigit);
+      for (final digit in ['9', '8']) {
+        final offset = editor.selection.extentOffset;
+        tester.testTextInput.updateEditingValue(TextEditingValue(
+          text: editor.text.replaceRange(offset, offset, digit),
+          selection: TextSelection.collapsed(offset: offset + 1),
+        ));
+        await tester.pump();
+      }
+      expect(editor.text.replaceAll(RegExp(r'\D'), ''), '800982345');
+      expect(controller.value.nsn, '800982345');
+      expect(
+          editor.text
+              .substring(0, editor.selection.extentOffset)
+              .replaceAll(RegExp(r'\D'), ''),
+          '80098');
+    });
+
+    testWidgets(
+        'assigning a local number normalizes it regardless of prior text',
+        (tester) async {
+      const local = PhoneNumber(isoCode: IsoCode.TT, nsn: '8002345');
+      final expected =
+          PhoneNumber.parse(local.nsn, destinationCountry: IsoCode.TT);
+      final controller = PhoneController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(getWidget(controller: controller));
+      final editor =
+          tester.widget<TextField>(find.byType(TextField)).controller!;
+
+      controller.value = local;
+      expect(controller.value, expected);
+      final assignedText = editor.text;
+      await tester.enterText(find.byType(TextField), '8002345');
+      controller.value = local;
+      expect(controller.value, expected);
+      expect(editor.text, assignedText);
+    });
+
+    testWidgets('mixed and fullwidth digits reach the same national value',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.FR, nsn: ''),
+      );
+      addTearDown(controller.dispose);
+      final changes = <PhoneNumber?>[];
+      await tester.pumpWidget(
+          getWidget(controller: controller, onChanged: changes.add));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      const expected = PhoneNumber(isoCode: IsoCode.FR, nsn: '677777777');
+      for (final input in ['6７7777777', '＋３３ ６７７７７７７７７']) {
+        await tester.enterText(field, input);
+        await tester.pump();
+        expect(controller.value, expected);
+        expect(changes.last, expected);
+        expect(controller.value.isValid(), isTrue);
+        expect(editor.text, '6 77 77 77 77');
+        expect(editor.selection.extentOffset, editor.text.length);
+      }
+      await tester.enterText(field, '6+77777777');
+      expect(editor.text, contains('+'));
+      expect(controller.value.isValid(), isFalse);
+    });
+
+    testWidgets('Argentine domestic mobile numbers keep national formatting',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.AR, nsn: ''),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(getWidget(controller: controller));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      await tester.enterText(field, '0343 15 555 1212');
+      await tester.pump();
+      const expected = PhoneNumber(isoCode: IsoCode.AR, nsn: '93435551212');
+      expect(controller.value, expected);
+      expect(editor.text, '3435 15-55-1212');
+      controller.value = controller.value;
+      expect(controller.value, expected);
+      expect(editor.text, '3435 15-55-1212');
+      controller.changeCountry(IsoCode.FR);
+      expect(controller.value,
+          PhoneNumber.parse(expected.nsn, destinationCountry: IsoCode.FR));
+    });
+
+    for (final initial in [
+      const PhoneNumber(isoCode: IsoCode.TT, nsn: '8002345'),
+      const PhoneNumber(isoCode: IsoCode.TT, nsn: '8688002345'),
+    ]) {
+      testWidgets(
+          'form reset restores the original model, text and save for ${initial.nsn}',
+          (tester) async {
+        final controller = PhoneController(initialValue: initial);
+        addTearDown(controller.dispose);
+        PhoneNumber? saved;
+        PhoneNumber? validated;
+        await tester.pumpWidget(getWidget(
+          controller: controller,
+          onSaved: (value) => saved = value,
+          validatorBuilder: (_) => (value) {
+            validated = value;
+            return null;
+          },
+        ));
+        final field = find.byType(TextField);
+        final editor = tester.widget<TextField>(field).controller!;
+        final firstDisplay = editor.text;
+        await tester.enterText(field, '12345');
+        formKey.currentState!.reset();
+        await tester.pump();
+        formKey.currentState!.validate();
+        formKey.currentState!.save();
+        expect(controller.value, initial);
+        expect(saved, initial);
+        expect(validated, initial);
+        expect(editor.text, firstDisplay);
+      });
+    }
+
+    testWidgets('reset uses the external value at mount across host rebuilds',
+        (tester) async {
+      final controller = PhoneController();
+      addTearDown(controller.dispose);
+      final atMount = PhoneNumber.parse('+33677777777');
+      controller.value = atMount;
+      PhoneNumber? saved;
+      PhoneNumber? validated;
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: Form(
+        key: formKey,
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, __) => PhoneFormField(
+            controller: controller,
+            onSaved: (value) => saved = value,
+            validator: (value) {
+              validated = value;
+              return null;
+            },
+          ),
+        ),
+      ))));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      final firstDisplay = editor.text;
+      await tester.enterText(field, '423456789');
+      await tester.pump();
+      formKey.currentState!.reset();
+      await tester.pump();
+      formKey.currentState!.validate();
+      formKey.currentState!.save();
+      expect(controller.value, atMount);
+      expect(saved, atMount);
+      expect(validated, atMount);
+      expect(editor.text, firstDisplay);
+    });
+
+    testWidgets(
+        'a controlled malformed paste keeps its emitted model and editing state',
+        (tester) async {
+      final controller = PhoneController();
+      addTearDown(controller.dispose);
+      final changes = <PhoneNumber?>[];
+      await tester.pumpWidget(getWidget(
+          controller: controller,
+          onChanged: (value) {
+            changes.add(value);
+            if (value != null) controller.value = value;
+          }));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      for (final text in ['+33+33677777777', '+33+337']) {
+        await tester.enterText(field, text);
+        await tester.pump();
+        final expected = PhoneNumber.parse(text);
+        expect(changes.last, expected);
+        expect(controller.value, expected);
+        expect(controller.value.isValid(), isFalse);
+        expect(editor.text, expected.nsn);
+        expect(editor.selection.extentOffset, editor.text.length);
+      }
+    });
+
+    testWidgets('synchronous form callbacks see the restored controller value',
+        (tester) async {
+      final atMount = PhoneNumber.parse('+33677777777');
+      final controller = PhoneController(initialValue: atMount);
+      addTearDown(controller.dispose);
+      bool capture = false;
+      PhoneNumber? saved;
+      PhoneNumber? validated;
+      final observed = <List<PhoneNumber?>>[];
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: Form(
+        key: formKey,
+        onChanged: () {
+          if (capture) {
+            formKey.currentState!.save();
+            formKey.currentState!.validate();
+            observed.add([controller.value, saved, validated]);
+          }
+        },
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, __) => PhoneFormField(
+            controller: controller,
+            onSaved: (value) => saved = value,
+            validator: (value) {
+              validated = value;
+              return null;
+            },
+          ),
+        ),
+      ))));
+      await tester.enterText(find.byType(TextField), '423456789');
+      await tester.pump();
+      capture = true;
+      formKey.currentState!.reset();
+      capture = false;
+      expect(observed, isNotEmpty);
+      for (final tuple in observed) {
+        expect(tuple, [atMount, atMount, atMount]);
+      }
+    });
+
+    testWidgets('reset restores a local draft that existed before mount',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.TT, nsn: ''),
+      )
+        ..changeNationalNumber('8002345')
+        ..selectNationalNumber();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(getWidget(controller: controller));
+      final field = find.byType(TextField);
+      final editor = tester.widget<TextField>(field).controller!;
+      final initialModel = controller.value;
+      final initialEditor = editor.value;
+      expect(initialEditor.text.replaceAll(RegExp(r'\D'), ''), '8002345');
+      await tester.enterText(field, '5551234567');
+      formKey.currentState!.reset();
+      expect(controller.value, initialModel);
+      expect(editor.value, initialEditor);
+    });
+
+    for (final replace in [false, true]) {
+      testWidgets('reset honors a listener write with replace=$replace',
+          (tester) async {
+        const initial = PhoneNumber(isoCode: IsoCode.TT, nsn: '8002345');
+        final controller = PhoneController(initialValue: initial);
+        addTearDown(controller.dispose);
+        PhoneNumber? saved;
+        await tester.pumpWidget(getWidget(
+            controller: controller, onSaved: (value) => saved = value));
+        final field = find.byType(TextField);
+        await tester.enterText(field, '402345678');
+        final replacement = PhoneNumber.parse('+33677777777');
+        var calls = 0;
+        void resetListener() {
+          calls++;
+          controller.removeListener(resetListener);
+          controller.value = replace ? replacement : controller.value;
+        }
+
+        controller.addListener(resetListener);
+        formKey.currentState!.reset();
+        await tester.pump();
+        formKey.currentState!.save();
+        final expected = replace ? replacement : initial;
+        expect(calls, 1);
+        expect(controller.value, expected);
+        expect(saved, expected);
+        final editor = tester.widget<TextField>(field).controller!;
+        expect(editor.text.replaceAll(RegExp(r'\D'), ''), expected.nsn);
+      });
+    }
 
     group('Format', () {
       testWidgets('Should format when shouldFormat is true', (tester) async {
