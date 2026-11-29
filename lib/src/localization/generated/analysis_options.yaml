@@ -1,0 +1,6 @@
+include: ../../../../analysis_options.yaml
+
+# Flutter gen-l10n emits the SDK delegates for Material and Cupertino here.
+analyzer:
+  errors:
+    deprecated_member_use: ignore

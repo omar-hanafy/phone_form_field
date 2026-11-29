@@ -1,7 +1,7 @@
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle;
 
 import 'package:country_selector/country_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:phone_form_field/src/legacy_material.dart';
 import 'package:flutter/services.dart';
 import 'package:phone_form_field/phone_form_field.dart';
 import 'package:phone_form_field/src/validation/allowed_characters.dart';
@@ -174,6 +174,12 @@ class PhoneFormField extends FormField<PhoneNumber> {
           builder: (state) => (state as PhoneFormFieldState).builder(),
           initialValue: controller?.value ?? initialValue,
         );
+
+  // Flutter reads this during reset. An external controller has already been
+  // restored to its mount-time snapshot before the form notifies its listeners.
+  @override
+  PhoneNumber? get initialValue =>
+      controller?._resettingTo != null ? controller!.value : super.initialValue;
 
   @override
   PhoneFormFieldState createState() => PhoneFormFieldState();

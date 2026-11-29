@@ -5,7 +5,7 @@
   "invalidMobilePhoneNumber": "شماره تلفن همراه نامعتبر است",
   "invalidFixedLinePhoneNumber": "شماره تلفن ثابت نامعتبر است",
   "requiredPhoneNumber": "شماره تلفن الزامی است",
-  "selectACountrySemanticLabel": "یک کشور را انتخاب کن. ",
+  "selectACountrySemanticLabel": "یک کشور را انتخاب کن. انتخاب فعلی: {countryName} {dialCode}",
   "@selectACountrySemanticLabel": {
     "description": "semantic description of the country button",
     "placeholders": {

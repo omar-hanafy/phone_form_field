@@ -3,6 +3,7 @@ part of 'phone_form_field.dart';
 class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   late final PhoneController controller;
   late final FocusNode focusNode;
+  late final _PhoneInputSnapshot _mountedInput;
 
   int? _maxValidLength;
 
@@ -18,6 +19,7 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
           initialValue: widget.initialValue ??
               const PhoneNumber(isoCode: IsoCode.US, nsn: ''),
         );
+    _mountedInput = controller._snapshot;
     controller.addListener(_onControllerValueChanged);
     focusNode = widget.focusNode ?? FocusNode();
 
@@ -54,7 +56,8 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   void _onControllerValueChanged() {
     /// when the controller changes because the user called
     /// controller.value = x we need to change the value of the form field
-    if (controller.value != value) {
+    if (controller.value != controller._resettingTo &&
+        controller.value != value) {
       didChange(controller.value);
     }
   }
@@ -69,8 +72,11 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
   // and subsequently every form field descendant, the controller is updated
   @override
   void reset() {
-    controller.value = controller.initialValue;
-    super.reset();
+    final snapshot = widget.controller != null
+        ? _mountedInput
+        : PhoneController._initialSnapshot(
+            widget.initialValue ?? controller.initialValue);
+    controller._restoreForForm(snapshot, super.reset);
   }
 
   void _selectCountry(BuildContext context) async {
@@ -97,69 +103,66 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
     final countryButtonForEachSlot = _buildCountryButtonForEachSlot(
       uiDirection,
     );
-    return Semantics(
-      value: PhoneFieldLocalization.of(context).currentValueSemanticLabel(
-        controller._formattedNationalNumberController.text,
+    // EditableText supplies the native value. A second, localized semantics
+    // value would replace the focused web textbox when the first digit appears.
+    return TextField(
+      decoration: widget.decoration.copyWith(
+        errorText: errorText,
+        prefix: countryButtonForEachSlot[_CountryButtonSlot.prefix],
+        prefixIcon: countryButtonForEachSlot[_CountryButtonSlot.prefixIcon],
+        suffix: countryButtonForEachSlot[_CountryButtonSlot.suffix],
+        suffixIcon: countryButtonForEachSlot[_CountryButtonSlot.suffixIcon],
       ),
-      child: TextField(
-        decoration: widget.decoration.copyWith(
-          errorText: errorText,
-          prefix: countryButtonForEachSlot[_CountryButtonSlot.prefix],
-          prefixIcon: countryButtonForEachSlot[_CountryButtonSlot.prefixIcon],
-          suffix: countryButtonForEachSlot[_CountryButtonSlot.suffix],
-          suffixIcon: countryButtonForEachSlot[_CountryButtonSlot.suffixIcon],
-        ),
-        controller: controller._formattedNationalNumberController,
-        focusNode: focusNode,
-        enabled: widget.enabled,
-        inputFormatters: widget.inputFormatters ??
-            [
-              if (widget.shouldLimitLengthByCountry && _maxValidLength != null)
-                LimitMaxLengthFormatter(_maxValidLength!),
-              FilteringTextInputFormatter.allow(RegExp(
-                  '[${AllowedCharacters.plus}${AllowedCharacters.digits}${AllowedCharacters.punctuation}]')),
-            ],
-        onChanged: _onTextfieldChanged,
-        textDirection: textDirection,
-        textAlign: textAlignment,
-        autofillHints: widget.autofillHints,
-        keyboardType: widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        style: widget.style,
-        strutStyle: widget.strutStyle,
-        textAlignVertical: widget.textAlignVertical,
-        autofocus: widget.autofocus,
-        obscuringCharacter: widget.obscuringCharacter,
-        obscureText: widget.obscureText,
-        autocorrect: widget.autocorrect,
-        smartDashesType: widget.smartDashesType,
-        smartQuotesType: widget.smartQuotesType,
-        enableSuggestions: widget.enableSuggestions,
-        contextMenuBuilder: widget.contextMenuBuilder,
-        showCursor: widget.showCursor,
-        onEditingComplete: widget.onEditingComplete,
-        onSubmitted: (_) => widget.onSubmitted?.call(controller.value),
-        onAppPrivateCommand: widget.onAppPrivateCommand,
-        cursorWidth: widget.cursorWidth,
-        cursorHeight: widget.cursorHeight,
-        cursorRadius: widget.cursorRadius,
-        cursorColor: widget.cursorColor,
-        onTapOutside: widget.onTapOutside,
-        onTapUpOutside: widget.onTapUpOutside,
-        selectionHeightStyle: widget.selectionHeightStyle,
-        selectionWidthStyle: widget.selectionWidthStyle,
-        keyboardAppearance: widget.keyboardAppearance,
-        scrollPadding: widget.scrollPadding,
-        enableInteractiveSelection: widget.enableInteractiveSelection,
-        selectionControls: widget.selectionControls,
-        mouseCursor: widget.mouseCursor,
-        scrollController: widget.scrollController,
-        scrollPhysics: widget.scrollPhysics,
-        restorationId: widget.restorationId,
-        enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
-        readOnly: widget.readOnly,
-        canRequestFocus: widget.canRequestFocus,
-      ),
+      controller: controller._formattedNationalNumberController,
+      focusNode: focusNode,
+      enabled: widget.enabled,
+      inputFormatters: widget.inputFormatters ??
+          [
+            if (widget.shouldLimitLengthByCountry && _maxValidLength != null)
+              LimitMaxLengthFormatter(_maxValidLength!),
+            FilteringTextInputFormatter.allow(RegExp(
+                '[${AllowedCharacters.plus}${AllowedCharacters.digits}${AllowedCharacters.punctuation}]')),
+          ],
+      onChanged: _onTextfieldChanged,
+      textDirection: textDirection,
+      textAlign: textAlignment,
+      autofillHints: widget.autofillHints,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      style: widget.style,
+      strutStyle: widget.strutStyle,
+      textAlignVertical: widget.textAlignVertical,
+      autofocus: widget.autofocus,
+      obscuringCharacter: widget.obscuringCharacter,
+      obscureText: widget.obscureText,
+      autocorrect: widget.autocorrect,
+      smartDashesType: widget.smartDashesType,
+      smartQuotesType: widget.smartQuotesType,
+      enableSuggestions: widget.enableSuggestions,
+      contextMenuBuilder: widget.contextMenuBuilder,
+      showCursor: widget.showCursor,
+      onEditingComplete: widget.onEditingComplete,
+      onSubmitted: (_) => widget.onSubmitted?.call(controller.value),
+      onAppPrivateCommand: widget.onAppPrivateCommand,
+      cursorWidth: widget.cursorWidth,
+      cursorHeight: widget.cursorHeight,
+      cursorRadius: widget.cursorRadius,
+      cursorColor: widget.cursorColor,
+      onTapOutside: widget.onTapOutside,
+      onTapUpOutside: widget.onTapUpOutside,
+      selectionHeightStyle: widget.selectionHeightStyle,
+      selectionWidthStyle: widget.selectionWidthStyle,
+      keyboardAppearance: widget.keyboardAppearance,
+      scrollPadding: widget.scrollPadding,
+      enableInteractiveSelection: widget.enableInteractiveSelection,
+      selectionControls: widget.selectionControls,
+      mouseCursor: widget.mouseCursor,
+      scrollController: widget.scrollController,
+      scrollPhysics: widget.scrollPhysics,
+      restorationId: widget.restorationId,
+      enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
+      readOnly: widget.readOnly,
+      canRequestFocus: widget.canRequestFocus,
     );
   }
 
@@ -273,10 +276,10 @@ class PhoneFormFieldState extends FormFieldState<PhoneNumber> {
     // supports both, fixed and mobile numbers we need to get the max of them
 
     final maxMobileLengthForSelectedIso =
-        metadataLenghtsByIsoCode[isoCode]?.mobile.last;
+        metadataLengthsByIsoCode[isoCode]?.mobile.last;
 
     final maxFixedLengthForSelectedIso =
-        metadataLenghtsByIsoCode[isoCode]?.fixedLine.last;
+        metadataLengthsByIsoCode[isoCode]?.fixedLine.last;
 
     if (maxMobileLengthForSelectedIso == null &&
         maxFixedLengthForSelectedIso == null) {

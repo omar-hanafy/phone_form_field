@@ -1,8 +1,12 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
 import 'phone_field_localization_impl.dart';
+
+// ignore_for_file: type=lint
 
 /// The translations for Korean (`ko`).
 class PhoneFieldLocalizationImplKo extends PhoneFieldLocalizationImpl {
-  PhoneFieldLocalizationImplKo([super.locale = 'ko']);
+  PhoneFieldLocalizationImplKo([String locale = 'ko']) : super(locale);
 
   @override
   String get invalidPhoneNumber => '올바른 번호가 아닙니다.';

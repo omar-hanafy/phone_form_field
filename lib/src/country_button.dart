@@ -1,5 +1,5 @@
 import 'package:circle_flags/circle_flags.dart';
-import 'package:flutter/material.dart';
+import 'package:phone_form_field/src/legacy_material.dart';
 import 'package:country_selector/country_selector.dart';
 
 @Deprecated('Use [CountryButton] instead')

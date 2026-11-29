@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:phone_form_field/src/legacy_material.dart';
 import 'package:country_selector/country_selector.dart';
 
 abstract class CountrySelectorNavigator {
@@ -400,7 +400,6 @@ class DraggableModalBottomSheetNavigator extends CountrySelectorNavigator {
     super.searchBoxIconColor,
     super.scrollPhysics,
     super.backgroundColor,
-    bool useRootNavigator = true,
   });
 
   @override

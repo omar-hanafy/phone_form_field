@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+- Kept national phone numbers free of a trunk prefix next to the calling code when typing, pasting or changing countries.
+- Kept overlong numbers editable for validation and retained locally dialed digits while typing in countries with an inferred area code.
+- Preserved the editing position during number regrouping and accepted fullwidth digits alongside Arabic-Indic and ASCII digits.
+- Kept the native accessible phone textbox, its first typed digit and its validation state when editing on the web.
+- Preserved Korean registration and the selected country in Persian accessibility labels when regenerating translations.
+
 - Added `textDirection` parameter to `PhoneFormField` to control `TextField.textDirection`.
 - Defaulted phone input text direction to LTR when `textDirection` is omitted.
 - Kept RTL country button placement and padding behavior based on ambient layout direction.
