@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:circle_flags/circle_flags.dart';
 import 'package:phone_form_field/src/legacy_material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ void main() {
       Function(PointerDownEvent)? onTapOutside,
       Function(PointerUpEvent)? onTapUpOutside,
       PhoneNumber? initialValue,
+      InputDecoration decoration = const InputDecoration(),
       PhoneController? controller,
       FocusNode? focusNode,
       bool showFlagInInput = true,
@@ -44,6 +47,7 @@ void main() {
                   child: PhoneFormField(
                     key: phoneKey,
                     initialValue: initialValue,
+                    decoration: decoration,
                     onChanged: onChanged,
                     onSaved: onSaved,
                     onTapOutside: onTapOutside,
@@ -70,6 +74,57 @@ void main() {
             ),
           ),
         );
+
+    testWidgets(
+        'the accessible phone textbox keeps its identity across validation',
+        (tester) async {
+      final controller = PhoneController(
+        initialValue: const PhoneNumber(isoCode: IsoCode.TT, nsn: ''),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(getWidget(
+        controller: controller,
+        decoration: const InputDecoration(labelText: 'Phone number'),
+        validatorBuilder: (context) => PhoneValidator.validMobile(context),
+      ));
+      final field = find.byType(TextField);
+      await tester.showKeyboard(field);
+      await tester.pumpAndSettle();
+      final textbox = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isTextField,
+      );
+      final initial = textbox.evaluate().single;
+      final id = initial.id;
+      final emptyValue = initial.value;
+
+      Future<void> checkEdit(String input, String display,
+          ui.SemanticsValidationResult result) async {
+        await tester.enterText(field, input);
+        await tester.pumpAndSettle();
+        final node = textbox.evaluate().single;
+        expect(node.id, id);
+        expect(node.label, 'Phone number');
+        expect(node.value, display);
+        expect(node.validationResult, result);
+        final error = PhoneFieldLocalizationImplEn().invalidMobilePhoneNumber;
+        // Flutter exposes the localized error as a textbox hint or a separate
+        // live announcement, depending on the SDK.
+        final announcesError = find.semantics.byPredicate((entry) =>
+            entry.hint.contains(error) || entry.label.contains(error));
+        expect(announcesError.evaluate().isNotEmpty,
+            result == ui.SemanticsValidationResult.invalid);
+        expect(
+            find.semantics
+                .byLabel(RegExp('Select a country.*Trinidad and Tobago')),
+            findsOne);
+      }
+
+      await checkEdit('8', '(8', ui.SemanticsValidationResult.invalid);
+      expect(emptyValue, isEmpty);
+      await checkEdit(
+          '8682911234', '(868) 291-1234', ui.SemanticsValidationResult.valid);
+      await checkEdit('', '', ui.SemanticsValidationResult.valid);
+    });
 
     testWidgets('Should display input', (tester) async {
       await tester.pumpWidget(
